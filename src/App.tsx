@@ -17,15 +17,10 @@ import AccountAssets from './views/AccountAssets';
 import TaskCenter from './views/TaskCenter';
 import DataCenter from './views/DataCenter';
 import SmartEditor from './views/SmartEditor';
-
-// Simple placeholder for unimplemented pages
-const Placeholder = ({ title }: { title: string }) => (
-  <div className="flex h-full items-center justify-center flex-col text-gray-400">
-    <div className="text-6xl mb-4 font-light text-gray-200">🛠</div>
-    <h2 className="text-xl font-medium text-gray-600">{title} 功能开发中</h2>
-    <p className="mt-2 text-sm">轻量版目前聚焦核心场景，更多功能即将上线</p>
-  </div>
-);
+import BackupCenter from './views/BackupCenter';
+import DeviceSlots from './views/DeviceSlots';
+import NurtureSettings from './views/NurtureSettings';
+import SystemSettings from './views/SystemSettings';
 
 export default function App() {
   return (
@@ -38,12 +33,16 @@ export default function App() {
           <Route path="register" element={<BatchRegister />} />
           <Route path="publish" element={<BatchPublish />} />
           <Route path="nurture" element={<BatchNurture />} />
+          <Route path="nurture-settings" element={<NurtureSettings />} />
           <Route path="library" element={<ReferenceLibrary />} />
           <Route path="tracking" element={<PublishedTracker />} />
           <Route path="assets" element={<AccountAssets />} />
+          <Route path="device-slots" element={<DeviceSlots />} />
+          <Route path="backups" element={<BackupCenter />} />
           <Route path="tasks" element={<TaskCenter />} />
           <Route path="data" element={<DataCenter />} />
           <Route path="editor" element={<SmartEditor />} />
+          <Route path="settings" element={<SystemSettings />} />
           
           {/* Catch all */}
           <Route path="*" element={<Navigate to="/" replace />} />
