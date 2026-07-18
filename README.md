@@ -1,20 +1,27 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
-</div>
+# 魔云腾统一前端
 
-# Run and deploy your AI Studio app
+`mytxt-ui` 是当前唯一正式前端。生产环境由后端托管 `dist` 静态产物，旧 Vue 前端只保留回滚价值，不再作为主入口扩展。
 
-This contains everything you need to run your app locally.
+## 本地开发
 
-View your app in AI Studio: https://ai.studio/apps/0e95c301-1cc8-4b34-9383-4f807c9904f8
+```bash
+npm install
+npm run dev
+```
 
-## Run Locally
+默认开发端口是 `3000`，`/api` 与 `/message-assets` 会代理到 `VITE_API_PROXY_TARGET`。
 
-**Prerequisites:**  Node.js
+## 生产构建
 
+```bash
+npm run lint
+npm run build
+```
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+构建后产物输出到 `dist`，后端主站会直接托管这个目录。
+
+## 环境变量
+
+- `VITE_API_BASE_URL`: 生产通常留空，使用同源 API。
+- `VITE_API_PROXY_TARGET`: 本地开发代理目标，默认 `http://127.0.0.1:8000`。
+- `VITE_WS_BASE_URL`: 可选，留空时自动按当前域名推导 WebSocket 地址。

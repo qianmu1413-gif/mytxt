@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, height=device-height, user-scalable=no, initial-scale=1, minimum-scale=1, maximum-scale=1">
+    <title>云阵实时投屏</title>
+
+	<style>
+		html{
+			width:100%;
+			height:100%;
+			background:transparent;
+		}
+		body{
+			width:100%;
+			height:100%;
+			background:#000;
+			overflow:hidden;
+		}
+		*{
+			padding: 0;
+			margin: 0;
+			box-sizing:border-box;
+			cursor:default;
+		}
+		#root{
+			width:100%;
+			height:100%;
+			padding:0;
+			background:#000;
+		}
+		#container{
+			position:fixed;
+			top:0;
+			left:0;
+			width:100%;
+			height:100%;
+			display:flex;
+			align-items:center;
+			justify-content:center;
+			border-radius:0;
+			overflow:hidden;
+			background:#000 !important;
+			border:0;
+			box-shadow:none;
+			transform-origin:center center !important;
+		}
+		video{
+			position:absolute !important;
+			top:50% !important;
+			left:50% !important;
+			right:auto !important;
+			bottom:auto !important;
+			width:100% !important;
+			height:100% !important;
+			max-width:none !important;
+			max-height:none !important;
+			object-fit:cover !important;
+			background:#000 !important;
+			transform:translate(-50%, -50%) !important;
+			transform-origin:center center !important;
+		}
+		video::-webkit-media-controls {
+			display:none !important;
+		}
+		html[data-portrait-player="true"] video{
+			top:50% !important;
+			left:50% !important;
+			inset:auto !important;
+			width:100vh !important;
+			height:100vw !important;
+			object-fit:cover !important;
+			transform:translate(-50%, -50%) rotate(90deg) !important;
+			transform-origin:center center !important;
+		}
+		#uicontainer,
+		#assistDiv,
+		#splash{
+			pointer-events:none;
+		}
+		html[data-native-control="true"] #container,
+		html[data-native-control="true"] video{
+			pointer-events:auto !important;
+		}
+	</style>
+</head>
+
+<body class="webpBack">
+	<div id="root">
+		<script type="text/javascript" src="js/adapter-latest.js"></script>
+		<script type="text/javascript" src="js/jquery-3.2.1.min.js"></script>
+		<script>
+			(function () {
+				var NativeWebSocket = window.WebSocket;
+				if (!NativeWebSocket || NativeWebSocket.__YZ_LATENCY_PATCHED__) {
+					return;
+				}
+
+				var pageParams = new URLSearchParams(window.location.search);
+				var forcePortraitPlayer = pageParams.get('portrait') === '1';
+				var nativeControl = pageParams.get('native_control') === '1';
+				if (forcePortraitPlayer) {
+					document.documentElement.setAttribute('data-portrait-player', 'true');
+				}
+				if (nativeControl) {
+					document.documentElement.setAttribute('data-native-control', 'true');
+				}
+
+				var rewriteStreamUrl = function (url) {
+					return url;
+				};
+
+				var buildArgs = function (args) {
+					var nextArgs = Array.prototype.slice.call(args);
+					nextArgs[0] = rewriteStreamUrl(nextArgs[0]);
+					return nextArgs;
+				};
+
+				var YunzhenWebSocket = new Proxy(NativeWebSocket, {
+					construct: function (target, args) {
+						return Reflect.construct(target, buildArgs(args), target);
+					},
+					apply: function (target, thisArg, args) {
+						return Reflect.construct(target, buildArgs(args), target);
+					}
+				});
+
+				Object.defineProperty(YunzhenWebSocket, '__YZ_LATENCY_PATCHED__', {
+					value: true
+				});
+				window.WebSocket = YunzhenWebSocket;
+			})();
+		</script>
+		<script type="text/javascript" src="js/h5.lgair.wt.all.min-2.2.js"></script>
+		<script>
+			(function () {
+				var postStatus = function (state, text) {
+					try {
+						var statusParams = new URLSearchParams(window.location.search);
+						window.parent && window.parent.postMessage({
+							type: 'yunzhen-player-status',
+							client_id: statusParams.get('client') || '',
+							state: state,
+							text: text || ''
+						}, window.location.origin);
+					} catch (error) {
+						console.warn('player status post failed', error);
+					}
+				};
+
+				postStatus('loading', '正在连接实时画面...');
+
+				window.MCtrlConn = function () {
+					this.init_socket = function () {};
+					this.start = function () {};
+					this.sendData = function () {};
+					this.end = function () {};
+				};
+
+				var normalizePlayerLayout = function () {
+					if (nativeControl) {
+						return;
+					}
+					if (!window.jQuery) {
+						return;
+					}
+					window.jQuery('#container').css({
+						top: '0',
+						left: '0',
+						width: '100%',
+						height: '100%',
+						transform: 'none',
+						'transform-origin': 'center center',
+						background: '#000',
+						border: '0',
+						'box-shadow': 'none'
+					});
+					window.jQuery('video').css({
+						top: forcePortraitPlayer ? '50%' : '0',
+						left: forcePortraitPlayer ? '50%' : '0',
+						right: 'auto',
+						bottom: 'auto',
+						width: forcePortraitPlayer ? '100vh' : '100%',
+						height: forcePortraitPlayer ? '100vw' : '100%',
+						transform: forcePortraitPlayer ? 'translate(-50%, -50%) rotate(90deg)' : 'none',
+						'transform-origin': 'center center',
+						'object-fit': 'cover',
+						'pointer-events': nativeControl ? 'auto' : 'none'
+					});
+				};
+
+				var patchPlayer = function () {
+					if (!window.LGAIR || window.LGAIR.__YZ_PATCHED__) {
+						return;
+					}
+
+					var proto = window.LGAIR.prototype;
+					var originalPlayStart = proto.on_play_start;
+					var originalPlayEnd = proto.on_play_end;
+					var originalTransXY = proto.trans_xy;
+
+					if (!nativeControl) {
+						proto.changeScreen = function () {
+							try {
+								this.be_Rotate = false;
+							} catch (error) {}
+							normalizePlayerLayout();
+							window.setTimeout(normalizePlayerLayout, 50);
+							window.setTimeout(normalizePlayerLayout, 300);
+						};
+
+						proto.trans_xy = function (x, y) {
+							if (!forcePortraitPlayer || typeof originalTransXY !== 'function') {
+								return originalTransXY.apply(this, arguments);
+							}
+							var rect = document.getElementById(this.Canvas_id).getBoundingClientRect();
+							this.Canvas_width = Math.round(rect.width);
+							this.Canvas_height = Math.round(rect.height);
+							this.Canvas_top = Math.round(rect.top);
+							this.Canvas_left = Math.round(rect.left);
+							var localX = Math.max(0, Math.min(this.Canvas_width - 1, x - this.Canvas_left));
+							var localY = Math.max(0, Math.min(this.Canvas_height - 1, y - this.Canvas_top));
+							return {
+								x: Math.round(localX),
+								y: Math.round(localY)
+							};
+						};
+					}
+
+					proto.on_play_start = function () {
+						postStatus('ready', '实时画面已连接');
+						try {
+							var video = document.querySelector('video');
+							if (video) {
+								video.muted = true;
+								video.autoplay = true;
+								video.playsInline = true;
+								video.disablePictureInPicture = true;
+								video.playbackRate = 1;
+								video.onplaying = function () {
+									normalizePlayerLayout();
+									postStatus('playing', '实时画面已开始播放');
+								};
+								video.onloadeddata = function () {
+									normalizePlayerLayout();
+									postStatus('playing', '实时首帧已到达');
+								};
+								var promise = video.play && video.play();
+								if (promise && promise.catch) {
+									promise.catch(function () {});
+								}
+							}
+						} catch (error) {}
+						if (typeof originalPlayStart === 'function') {
+							return originalPlayStart.apply(this, arguments);
+						}
+					};
+
+					proto.on_play_end = function (payload, code) {
+						var message = payload && (payload.text || payload.message) ? (payload.text || payload.message) : '实时画面已中断';
+						postStatus(code === 1 ? 'error' : 'closed', message);
+						if (typeof originalPlayEnd === 'function') {
+							return originalPlayEnd.apply(this, arguments);
+						}
+					};
+
+					window.LGAIR.__YZ_PATCHED__ = true;
+				};
+
+				patchPlayer();
+				var patchTimer = window.setInterval(function () {
+					patchPlayer();
+					if (window.LGAIR && window.LGAIR.__YZ_PATCHED__) {
+						window.clearInterval(patchTimer);
+					}
+				}, 50);
+
+				window.addEventListener('error', function (event) {
+					postStatus('error', event.message || '播放器内部异常');
+				});
+				window.addEventListener('unhandledrejection', function (event) {
+					var reason = event && event.reason;
+					postStatus('error', reason && reason.message ? reason.message : String(reason || '播放器内部异常'));
+				});
+				window.setInterval(function () {
+					var video = document.querySelector('video');
+					if (video && video.readyState >= 2 && !video.paused) {
+						normalizePlayerLayout();
+						postStatus('playing', '实时画面播放中');
+					}
+				}, 1000);
+			})();
+		</script>
+		<div id="container"></div>
+		<div id="uicontainer"></div>
+		<div id="assistDiv"></div>
+	</div>
+<div id="splash" class="splash"></div>
+</body>
+</html>
